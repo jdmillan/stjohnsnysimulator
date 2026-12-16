@@ -56,9 +56,3 @@ that side of the building, from the ground to the roof line.
 - Trees: NYC 2015 Street Tree Census and NYC Tree Canopy 2010–2017 (2017 lidar land cover), NYC Open Data / OTI.
 - three.js (MIT), Fraunces font (SIL Open Font License) via Google Fonts.
 - Landmark models are hand-built from reference photos; no photos or third-party models are shipped.
-
-## Visitor counts
-
-The page loads Vercel Web Analytics (`/_vercel/insights/script.js`), which counts visitors and page views without
-cookies. See the numbers in the Vercel dashboard: project `stjohnsnysimulator`, Analytics tab. Analytics must be
-enabled there once. The script only exists on Vercel, so it returns 404 locally, which is harmless.

@@ -1,0 +1,22 @@
+{
+ "_help": "Manual fixes applied by tools/bake.py (run: python3 -I tools/bake.py). In game, press O in front of a building to see its OSM id. Per building (key = OSM id): height (m, base to roof), min_height (m, lifts the whole building, e.g. a bridge), ground_offset (m, moves its base up or down), name, color (#hex), roof (flat or hip), hide (true). 'add': new buildings, {name, height, latlon: [[lat, lon], ...]}. 'passages': archways through a building, {building, from: [lat, lon], to: [lat, lon], width, height, door_left}.",
+ "buildings": {},
+ "add": [],
+ "passages": [
+  {
+   "_note": "Archway on the left at the top of the fountain steps, into the wing between Newman and Marillac. It stops 10 m in at doors; the doors on the left lead into Marillac (from the user).",
+   "building": 840205819,
+   "from": [
+    40.722523,
+    -73.7944964
+   ],
+   "to": [
+    40.7225994,
+    -73.7944331
+   ],
+   "width": 4.5,
+   "height": 4.6,
+   "door_left": "ST. LOUISE DE MARILLAC HALL"
+  }
+ ]
+}

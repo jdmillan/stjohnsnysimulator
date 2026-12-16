@@ -1,0 +1,10 @@
+# downloaded source data (re-fetched by tools/bake.py)
+tools/cache/
+tools/__pycache__/
+# build output and Vercel link (made by tools/build.sh / vercel)
+stjohnsnysimulator/
+.vercel/
+node_modules/
+.DS_Store
+# personal notes
+RESUME-NOTES.md

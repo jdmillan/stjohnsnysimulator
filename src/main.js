@@ -122,7 +122,7 @@ function spawn() {
   const s = world.spawn || { x: 0, z: 42, yaw: Math.PI };
   player.x = s.x; player.z = s.z; player.heading = s.yaw; cam.yaw = s.yaw; cam.pitch = 0.08;
   for (let i = 0; i < 40 && coll.blocked(player.x, player.z, height(player.x, player.z) + 1); i++) player.z += 3;
-  player.y = height(player.x, player.z);
+  player.y = groundY(player.x, player.z);
 }
 
 // ---------- character (built from boxes; limbs swing by distance walked) ----------
@@ -411,9 +411,11 @@ function drawMap() {
   ctx.fillStyle = '#f6eee3'; ctx.fillRect(20 * dp, h - 18 * dp, bw, 3 * dp);
   ctx.font = `${12 * dp}px Fraunces, Georgia, serif`; ctx.textAlign = 'left'; ctx.fillText(`${m} m`, 20 * dp, h - 22 * dp);
 }
+// what you stand on at (x, z): terrain, stairs and floors, or paving
+const groundY = (x, z) => Math.max(height(x, z), world.stairY(x, z), world.paved.at(x, z));
 // a free spot near (x, z): outside buildings and other solids, searching outward in rings
 function freeSpot(x, z) {
-  const blockedAt = (px, pz) => { const y = Math.max(height(px, pz), world.stairY(px, pz));
+  const blockedAt = (px, pz) => { const y = groundY(px, pz);
     return world.solids.some((s) => y + 1 > s.base && y < s.top && pointInRing(px, pz, s.p)); };
   for (let r = 0; r <= 60; r += 2) for (let a = 0; a < (r ? 16 : 1); a++) {
     const px = x + Math.cos(a / 16 * 6.283) * r, pz = z + Math.sin(a / 16 * 6.283) * r;
@@ -424,7 +426,7 @@ function freeSpot(x, z) {
 function travel(x, z) {
   if (player.mode === 'bench' || player.mode === 'ground') toggleSit();   // stand up first
   const [fx, fz] = freeSpot(x, z);
-  player.x = fx; player.z = fz; player.y = Math.max(height(fx, fz), world.stairY(fx, fz));
+  player.x = fx; player.z = fz; player.y = groundY(fx, fz);
   closeMap();
 }
 {
@@ -537,7 +539,7 @@ function updatePlayer(dt) {
     let nx = player.x + hx * dist, nz = player.z + hz * dist;
     [nx, nz] = coll.resolve(nx, nz, biking ? 0.55 : 0.35, player.y + 0.6);
     const moved = Math.hypot(nx - player.x, nz - player.z);
-    player.x = nx; player.z = nz; player.y = Math.max(height(nx, nz), world.stairY(nx, nz));
+    player.x = nx; player.z = nz; player.y = groundY(nx, nz);
     player.phase += moved / (biking ? 0.9 : 0.75) * Math.PI * 0.5;
   }
   const r = character.root; r.position.set(player.x, player.y, player.z); r.rotation.set(0, player.heading, 0);
@@ -618,7 +620,7 @@ function step(dt) {
 
 // Debug handles for snapshots and benchmarks (an agent cannot judge what it cannot see).
 window.sim = {
-  tp(x, z, yaw = cam.yaw, pitch = cam.pitch) { player.x = x; player.z = z; player.y = Math.max(height(x, z), world.stairY(x, z)); cam.yaw = yaw; cam.pitch = pitch; },
+  tp(x, z, yaw = cam.yaw, pitch = cam.pitch) { player.x = x; player.z = z; player.y = groundY(x, z); cam.yaw = yaw; cam.pitch = pitch; },
   play() { state = 'play'; $('title').style.display = 'none'; $('flyname').style.display = 'none'; $('tcredit').style.display = 'none'; $('hud').style.display = 'block'; },
   step(n = 1, dt = 1 / 60) { for (let i = 0; i < n; i++) step(dt); },
   bench(n = 60) { const gl = renderer.getContext(); const t0 = performance.now(); for (let i = 0; i < n; i++) { step(1 / 60); } gl.finish(); return { ms: (performance.now() - t0) / n, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; },

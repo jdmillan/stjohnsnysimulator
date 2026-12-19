@@ -151,7 +151,7 @@ export function buildPhotoSpots({ world, height, chunkOf, GB, C, scene, nightLit
     // recessed front: glass doors behind brick piers, a thin white canopy, two rows of ribbon windows above
     const f = seg([5.0, -242.5], [34.5, -255.8]), gy = f.gy, can = -8.4;
     pave('slab', ringOf(f, -16.5, 16.5, -3.7, 3), 0.42, false);
-    for (const [o, h] of [[3.5, 0.16], [3.1, 0.34]]) bx(f, 33.5, h + 0.5, 0.5, 0, o, gy - 0.5, conc);
+    for (const [o, h] of [[3.5, 0.16], [3.1, 0.34]]) { bx(f, 33.5, h + 0.5, 0.5, 0, o, gy - 0.5, conc); world.floors.push({ p: ringOf(f, -16.75, 16.75, o - 0.25, o + 0.25), y: gy + h }); }
     bx(f, f.L, can - gy, 0.15, 0, -2.6, gy, white, glass);
     for (let k = 0; k <= 8; k++) {
       const u = (k - 4) * (f.L - 1.1) / 8; prism(g, rect(...f.P(u, -0.6), f.rot, 1.15, 1.2), gy - 1, can, buff, 12);
@@ -429,6 +429,7 @@ export function buildPhotoSpots({ world, height, chunkOf, GB, C, scene, nightLit
 
   // ---------- meshes shared by everything above ----------
   for (const [k, q] of Object.entries(paving)) {
+    world.paved.add(q.p);
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(q.uv, 2)); geo.computeVertexNormals();
     const mat = k === 'asphalt' ? new THREE.MeshLambertMaterial({ color: PAVE.asphalt.col }) : new THREE.MeshLambertMaterial({ map: paverTexture(k) });
     const m = new THREE.Mesh(geo, patchMat(mat)); m.receiveShadow = true; scene.add(m);

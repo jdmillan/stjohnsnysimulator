@@ -187,3 +187,5 @@ OpenStreetMap via Overpass (ODbL). Terrain: AWS Terrain Tiles (Terrarium; USGS 3
   the photo put the camera at about (27, -86), just east of Lourdes Hall's archway; the patio, stone wall, pergola and
   chairs are placed relative to that point. St. John Hall uses its measured roofs (wings 12 m, tower 20.2 m); the old
   hand-set wings were 7.5 m too tall.
+- Feet, bike and benches rest on the paving that is drawn (`pavedIndex` in `world.js`), not on the terrain under it.
+  Check: `node tools/test_paved.mjs`.

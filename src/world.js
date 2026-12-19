@@ -751,6 +751,7 @@ export function buildWorld(scene, world, detail, height) {
     if (pt.mh > 0) g.flat(r, y0, C('#bdb3a2'), true);
     world.solids.push({ p: r, base: pt.mh > 0 ? pt.b + pt.mh : pt.b, top: pt.b + pt.h });
   }
+  world.paved = pavedIndex();
   buildStairs(world, height, chunkOf, C);
   // landmarks + fields go into the same chunks / material
   const lm = buildLandmarks({ world, height, chunkOf, GB, C, scene, U });
@@ -835,7 +836,7 @@ export function buildWorld(scene, world, detail, height) {
   ]);
   const benchMesh = new THREE.InstancedMesh(benchGeo, patchMat(new THREE.MeshLambertMaterial({ vertexColors: true })), benches.length);
   benches.forEach((b, i) => {
-    b.y = height(b.x, b.z);
+    b.y = Math.max(height(b.x, b.z), world.paved.at(b.x, b.z));
     e.set(0, b.yaw, 0); qn.setFromEuler(e); m4.compose(v3.set(b.x, b.y, b.z), qn, sc.set(1, 1, 1));
     benchMesh.setMatrixAt(i, m4);
   });
@@ -861,6 +862,31 @@ function homePlate(r) {
 }
 
 // Stadiums: grandstands, roofs, press boxes, dugouts, fences, scoreboards, goals and light towers.
+// Roads, walks and pavers are drawn a little above the terrain. This keeps their triangles in 4 m cells so the walker
+// can stand on the surface that is drawn: add(flat xyz list), at(x, z) gives the highest one there (or -Infinity).
+export function pavedIndex() {
+  const S = 4, cells = new Map(), key = (i, j) => i * 65536 + j;
+  return {
+    add(p) {
+      for (let i = 0; i < p.length; i += 9) {
+        const t = p.slice(i, i + 9), x0 = Math.min(t[0], t[3], t[6]), x1 = Math.max(t[0], t[3], t[6]), z0 = Math.min(t[2], t[5], t[8]), z1 = Math.max(t[2], t[5], t[8]);
+        for (let a = Math.floor(x0 / S); a <= Math.floor(x1 / S); a++) for (let b = Math.floor(z0 / S); b <= Math.floor(z1 / S); b++) {
+          const k = key(a, b), c = cells.get(k); if (c) c.push(t); else cells.set(k, [t]);
+        }
+      }
+    },
+    at(x, z) {
+      let y = -Infinity;
+      for (const [ax, ay, az, bx, by, bz, cx, cy, cz] of cells.get(key(Math.floor(x / S), Math.floor(z / S))) || []) {
+        const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (Math.abs(d) < 1e-9) continue;
+        const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d, v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d, w = 1 - u - v;
+        if (u >= -1e-6 && v >= -1e-6 && w >= -1e-6) y = Math.max(y, u * ay + v * by + w * cy);
+      }
+      return y;
+    },
+  };
+}
+
 function buildFields(world, height, chunkOf, C) {
   const seat = C('#a9adb3'), seatRed = C('#b0283a'), steel = C('#6d7177'), dark = C('#3c4046'), white = C('#eeeeea'),
     fence = C('#2f4a3a'), brick = C('#9b5a3e'), board = C('#202326');
@@ -1166,6 +1192,7 @@ export function buildRoads(scene, world, height) {  // passages (r.pass) are dra
       if (r.w >= 9) strip(asphalt, r.p, -0.08, 0.08, 0.13, col.line, 5);
     } else if (!r.stair) strip(walks, r.p, -hw, hw, r.k === 'steps' ? 0.2 : 0.1, r.k === 'steps' ? col.steps : col.path, 4);
   }
+  world.paved.add(asphalt.p); world.paved.add(walks.p);
   const roadMat = patchMat(new THREE.MeshLambertMaterial({ vertexColors: true }), { snow: false });
   const walkMat = patchMat(new THREE.MeshLambertMaterial({ vertexColors: true }));
   for (const m of [asphalt.mesh(roadMat), walks.mesh(walkMat)]) { m.castShadow = false; m.receiveShadow = true; scene.add(m); }

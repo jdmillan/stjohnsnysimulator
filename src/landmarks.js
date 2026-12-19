@@ -104,7 +104,7 @@ export function buildLandmarks({ world, height, chunkOf, GB, C, scene, U }) {
     m.position.set(x, y, z); m.rotation.y = rot; m.castShadow = true; scene.add(m);
   };
   world.solidsLm = solids; world.lampSpots = world.lampSpots || [];
-  const up = (g, a, b, c, col) => { const n = (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0]); n < 0 ? g.tri(a, b, c, col) : g.tri(a, c, b, col); };
+  const up = (g, a, b, c, col) => { const n = (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0]); n < 0 ? g.tri(a, b, c, col) : g.tri(a, c, b, col); world.paved.add([...a, ...b, ...c]); };
   const V = (x, z, lift = 0.16) => [x, height(x, z) + lift, z];
   const pave = (g, cx, cz, w, d, col) => {   // axis-aligned paver patch that follows the ground
     const nx = Math.ceil(w / 2), nz = Math.ceil(d / 2);

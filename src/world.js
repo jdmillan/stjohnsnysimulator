@@ -73,7 +73,7 @@ export function patchMat(mat, { facade = false, snow = true } = {}) {
           float near = 1.0 - smoothstep(0.3, 1.0, max(fwU / cs.x, fwV / cs.y));
           float joint = 1.0 - step(ston ? 0.05 : 0.07, fract(cx)) * step(ston ? 0.09 : 0.15, fract(v / cs.y));
           vec3 wall = diffuseColor.rgb * (1.0 + (rn - 0.5) * (ston ? 0.55 : 0.24) * near);
-          if (ston) wall = mix(wall, wall * vec3(1.22, 1.0, 0.74), step(0.62, fract(rn * 7.0)) * near);
+          if (ston) wall = mix(wall, wall * vec3(1.14, 1.0, 0.82), step(0.62, fract(rn * 7.0)) * near);
           wall = mix(wall, diffuseColor.rgb * 1.22, joint * 0.55 * near);
           wall *= mix(0.93, 1.04, smoothstep(0.0, h, v));
           float bay = k == 9.0 ? 4.9 : k == 13.0 ? 4.2 : k == 14.0 ? 4.3 : 5.0;
@@ -96,7 +96,7 @@ export function patchMat(mat, { facade = false, snow = true } = {}) {
           vec3 frameC = k == 9.0 ? vec3(0.10, 0.085, 0.075) : k == 14.0 ? vec3(0.16, 0.24, 0.30) : vec3(0.74, 0.75, 0.74);
           diffuseColor.rgb = mix(wall, mix(glass, frameC, bar), inW);
           if (k == 10.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.14, 0.12), ok * step(abs(lx), 0.65) * step(wh + 0.35, ly) * step(ly, wh + 0.75));
-          if (v > h - 0.22) diffuseColor.rgb = vec3(0.62, 0.62, 0.60);   // metal coping
+          if (v > h - 0.22 && h > 4.0) diffuseColor.rgb = vec3(0.62, 0.62, 0.60);   // metal coping
           winMask = inW * (1.0 - bar) * step(0.4, rw);
         } else if (vFac.w > 0.5) {
           float k = vFac.w, u = vFac.x, v = vFac.y, h = vFac.z;

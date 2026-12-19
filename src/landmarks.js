@@ -196,18 +196,19 @@ export function buildLandmarks({ world, height, chunkOf, GB, C, scene, U }) {
 
   // ---- St. John Hall: grey fieldstone, windows stacked between stone piers (user's photo of the quad side), stepped tower ----
   {
-    const b = byId.get(ID.stjohn), g = chunkOf(...centroid(b.p)), y = b.b, H = 21;
-    const wall = C('#8d897f');
-    block(g, b.p, b.lo - 3, y + H, wall, 13, flatRoof);
+    const b = byId.get(ID.stjohn), g = chunkOf(...centroid(b.p)), y = b.b, T = 20.2;   // T: measured roof of the central tower
+    const wall = C('#8f8f8b');
+    g.roofFaces(b.rf, b.lo - 3, wall, 13, flatRoof, flatRoof);
+    block(g, rect(80.2, -57.4, Math.atan2(-0.864, -0.504), 13.5, 2), 11.5, 13.3, wall, 15, flatRoof);   // raised end pavilion, seen in the user's photo
     const f = face(b.p, ...toLawn(b.p)), tx = f.mx + f.nx * 1, tz = f.mz + f.nz * 1;
-    block(g, rect(tx, tz, f.rot, 20, 8), b.lo - 3, y + H + 9, wall, 13, flatRoof);
-    block(g, rect(tx, tz, f.rot, 14, 6), y + H + 9, y + H + 13, wall, 15);
-    block(g, rect(tx, tz, f.rot, 8, 4), y + H + 13, y + H + 15.5, wall, 15);
+    block(g, rect(tx, tz, f.rot, 20, 8), b.lo - 3, T, wall, 13, flatRoof);
+    block(g, rect(tx, tz, f.rot, 14, 6), T, T + 2.3, wall, 15);
+    block(g, rect(tx, tz, f.rot, 8, 4), T + 2.3, T + 4.3, wall, 15);
     box(g, 5, 4, 0.5, tx + f.nx * 4, y, tz + f.nz * 4, f.rot, C('#3a3a38'));
     const fx = tx + f.nx * 12, fz = tz + f.nz * 12, fy = height(fx, fz);
     g.add(new THREE.CylinderGeometry(0.08, 0.12, 14, 6), at(fx, fy + 7, fz), C('#dddddd'));
     const flag = textMesh('', 2.4, 1.5, '#c8102e', '#fff'); flag.position.set(fx + 1.25, fy + 12.9, fz); flag.material.side = THREE.DoubleSide; scene.add(flag);
-    solids.push({ p: rect(tx, tz, f.rot, 20, 8), base: b.lo - 3, top: y + H + 15 });
+    solids.push({ p: rect(tx, tz, f.rot, 20, 8), base: b.lo - 3, top: T + 4 });
     add('stjohn', b.p, { r: 20 });
   }
 

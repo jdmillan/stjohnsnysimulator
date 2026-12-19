@@ -183,5 +183,7 @@ OpenStreetMap via Overpass (ODbL). Terrain: AWS Terrain Tiles (Terrarium; USGS 3
   roof. Kind is stored as `kind + bays / 256`.
 - Paving is draped over the terrain on a 2.5 m grid, one mesh per material.
 - Marillac ignored its measured roof levels, so its one-storey wing stood five storeys tall. Fixed.
-- Photo 20 (quad with a blue-framed buff building and a grey fieldstone one) was read as the Newman / St. John Hall
-  quad. This is a guess, not confirmed by the user: St. John Hall's fieldstone and the pergola depend on it.
+- Photo 20 is the Newman (left) / St. John Hall (right) quad, confirmed by the user. Sizes and angles of the two halls in
+  the photo put the camera at about (27, -86), just east of Lourdes Hall's archway; the patio, stone wall, pergola and
+  chairs are placed relative to that point. St. John Hall uses its measured roofs (wings 12 m, tower 20.2 m); the old
+  hand-set wings were 7.5 m too tall.

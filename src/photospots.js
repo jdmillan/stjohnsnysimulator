@@ -32,7 +32,7 @@ const PAVE = { brick: { size: 1.2, col: '#a0503e' }, tan: { size: 2.4, col: '#c4
 
 export function buildPhotoSpots({ world, height, chunkOf, GB, C, scene, nightLit, textMesh, rect, box, at, add, byId, solids }) {
   const buff = C('#b59c7e'), white = C('#e6e4dd'), dark = C('#1b1c1f'), red = C('#a3142c'), navy = C('#1c2440'), conc = C('#d6cab4'),
-    silver = C('#a9adb2'), roofC = C('#8f8d88'), shrub = C('#3d5a30'), gold = C('#b9a93a'), steel = C('#8b8f94'), blockW = C('#7a6048'), cap = C('#a39678'), wood = C('#b07a45'), field = C('#9a917f');
+    silver = C('#a9adb2'), roofC = C('#8f8d88'), shrub = C('#3d5a30'), gold = C('#b9a93a'), steel = C('#8b8f94'), blockW = C('#7a6048'), cap = C('#a39678'), wood = C('#b07a45'), field = C('#989489');
   const glass = new GB(), shop = new GB();   // dark glass, and pale lit glass; both glow at night
 
   // ---------- helpers ----------
@@ -408,18 +408,23 @@ export function buildPhotoSpots({ world, height, chunkOf, GB, C, scene, nightLit
 
   // ---------- the quad between Newman and St. John Hall: stone wall, pergola, patio, lawn chairs ----------
   {
-    const g = chunkOf(55, -50), cx = 55, cz = -45.5, st = C('#8f7d62');
-    const ring = []; for (let k = 0; k < 18; k++) ring.push(cx + Math.cos(k / 9 * Math.PI) * 5.2, cz + Math.sin(k / 9 * Math.PI) * 4.4);
-    pave('brick', ring, 0.16);
-    const w = []; for (let k = 0; k <= 8; k++) { const a = 3.3 + k * 0.2; w.push([cx + Math.cos(a) * 6.2, cz + Math.sin(a) * 5.4]); } lowWall(g, w, 0.75, st, C('#b3a587'), 0.55);
-    for (const [px, pz] of [[53.5, -50.8], [58.5, -50.3], [54, -47.8], [59, -47.3]]) { const y = height(px, pz); prism(g, rect(px, pz, 0.1, 0.75, 0.75), y - 1, y + 2.7, st, 15, cap); solid(rect(px, pz, 0.1, 0.8, 0.8), y, y + 3); }
-    const py = height(56, -49) + 2.7; for (const z of [-50.5, -47.5]) box(g, 7, 0.24, 0.16, 56.2, py, z, 0.1, white); for (let x = 53.2; x < 59.6; x += 0.7) box(g, 0.12, 0.18, 4.4, x, py + 0.24, -49.1, 0.1, white);
-    solarTable(g, 56.5, -43.6);
-    for (const [x, z, a] of [[44, -60, 2.2], [52, -66, 0.6], [60, -62, 3.6], [38, -70, 1.2], [66, -72, 4.4]]) {   // Adirondack chairs
-      const y = height(x, z) + 0.05, c = C('#a9b0b4'), m = (geo) => g.add(geo, at(x, y, z, a), c);
+    // Q(d, r): d metres ahead and r metres right of where the user's photo was taken, by the lane behind Lourdes Hall.
+    // That spot comes from the sizes and angles of the two halls in the photo; the rest is read off it the same way.
+    const g = chunkOf(35, -84), st = C('#928a7a'), Q = (d, r) => [27.5 + d * 0.995 - r * 0.09, -86 + d * 0.09 + r * 0.995], turn = Math.atan2(0.995, 0.09);
+    pave('brick', [[3.5, -0.8], [4.9, -0.6], [5.2, 1.3], [6.2, 2.4], [9.4, 2.4], [9.4, 9.5], [0.2, 9.5], [0.2, 5.2], [2.2, 1.3]].flatMap((q) => Q(...q)), 0.18);
+    lowWall(g, [[9.6, -5.2], [7.8, -4.5], [6.4, -3.3], [5.3, -1.9], [4.9, -0.4], [5.2, 1.1], [6.1, 2.3]].map((q) => Q(...q)), 0.75, st, C('#b3a587'), 0.55);
+    const posts = [[6.3, 2.8], [8.9, 2.8], [6.3, 8.2], [8.9, 8.2]].map((q) => Q(...q)), py = height(...Q(7.6, 5.5)) + 2.75;
+    for (const [px, pz] of posts) { const y = height(px, pz); prism(g, rect(px, pz, turn, 0.75, 0.75), y - 1, py, st, 15, cap); solid(rect(px, pz, turn, 0.8, 0.8), y, y + 3); }
+    for (const d of [6.3, 8.9]) { const [x, z] = Q(d, 5.5); box(g, 7, 0.24, 0.16, x, py, z, turn, white); }
+    for (let r = 2.4; r < 8.8; r += 0.65) { const [x, z] = Q(7.6, r); box(g, 0.12, 0.18, 4.4, x, py + 0.24, z, turn, white); }
+    solarTable(g, ...Q(4.3, 4));
+    for (const [d, r, q] of [[7.2, 1.2, 0.85], [8.1, 1.5, 0.95], [9.2, 1.3, 0.85]]) bush(g, ...Q(d, r), q);
+    for (const [d, r, a] of [[14.7, -2.4, 2.2], [26, -8.5, 1.2], [29, -3.8, 4.1], [31, 1.4, 4.4], [23.5, 7.3, 3.6]]) {   // Adirondack chairs
+      const [x, z] = Q(d, r), y = height(x, z) + 0.05, c = C('#a9b0b4'), m = (geo) => g.add(geo, at(x, y, z, a), c);
       m(new THREE.BoxGeometry(0.6, 0.05, 0.6).rotateX(0.2).translate(0, 0.36, 0)); m(new THREE.BoxGeometry(0.6, 0.95, 0.05).rotateX(-0.42).translate(0, 0.76, -0.45)); for (const d of [-0.36, 0.36]) { m(new THREE.BoxGeometry(0.12, 0.04, 0.8).translate(d, 0.58, -0.05)); m(new THREE.BoxGeometry(0.05, 0.58, 0.08).translate(d, 0.29, 0.3)); m(new THREE.BoxGeometry(0.05, 0.5, 0.08).translate(d, 0.25, -0.35)); }
     }
-    for (const [x, z] of [[40, -56], [42, -54.5], [48, -78], [50, -79]]) bush(g, x, z, 0.6, C('#b89a5e'));   // ornamental grass
+    for (const [d, r] of [[18, -8.2], [19.4, -7.4], [21, -8.6], [37, 0.2], [36, 4], [36, 7], [37, 8]]) bush(g, ...Q(d, r), 0.65, C('#b89a5e'));   // ornamental grass
+    world.allTrees.push(...Q(26, -0.6), 1.15, 0);   // the birch in the middle of the lawn
   }
 
   // ---------- meshes shared by everything above ----------

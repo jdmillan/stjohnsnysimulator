@@ -170,3 +170,18 @@ OpenStreetMap via Overpass (ODbL). Terrain: AWS Terrain Tiles (Terrarium; USGS 3
   wing, and the bell tower on the model's tallest face with an open belfry and two pylons. Facade details sit on the
   outermost of the OSM and NYC walls. Fixed the half-disc arch helper, which built the lower half (hidden), so
   St. Augustine's tower bays are arched now too.
+
+## Round 8: photo set of the arena side of campus (2026-12-18)
+
+- The user sent 20 photos. They show people, cars and licence plates, so they are modelling reference only and are not
+  in the repo or on the site.
+- `src/photospots.js` builds what they show: Carnesecca Arena and ticket office, Bent Hall with the Tobin entrance,
+  the Marillac campus store and terrace, Lourdes Hall with its walkable upper gallery, Newman Hall's awning, the
+  shield plaza with gates and string lights, Belson Stadium's plaza wall and banners, Taffner's fieldstone front.
+  Outlines and roof levels stay measured; signs, windows, planters and furniture are placed by eye.
+- Facade kinds 9 to 15 in `patchMat` centre a whole number of window bays on each wall and count floors down from the
+  roof. Kind is stored as `kind + bays / 256`.
+- Paving is draped over the terrain on a 2.5 m grid, one mesh per material.
+- Marillac ignored its measured roof levels, so its one-storey wing stood five storeys tall. Fixed.
+- Photo 20 (quad with a blue-framed buff building and a grey fieldstone one) was read as the Newman / St. John Hall
+  quad. This is a guess, not confirmed by the user: St. John Hall's fieldstone and the pergola depend on it.

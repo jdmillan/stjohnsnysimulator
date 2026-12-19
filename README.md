@@ -28,7 +28,7 @@ Each bake writes `tools/height_changes.csv`: buildings whose height moved more t
 
 The lasting fix is to correct the building on openstreetmap.org (free account, edits are public), then delete
 `tools/cache/osm.json` and run the bake again. Campus styles (colour, windows, roof) live in `CAMPUS` in
-`src/landmarks.js`.
+`src/landmarks.js`; the arena, Bent, Marillac, Lourdes and Newman details are in `src/photospots.js`.
 
 Controls: WASD walk, Shift run, B bike, E sit (bench or ground), I about this place, O what is this building, M map (or click the minimap; scroll to zoom, drag to move, click a spot or place name to go there), Esc menu.
 

@@ -2,6 +2,7 @@
 // building material; each landmark lives in the chunk GB of its centre.
 import * as THREE from 'three';
 import { pointInRing as pointIn } from './world.js';
+import { buildPhotoSpots } from './photospots.js';
 
 export const ID = { marillac: 248317419, church: 248317420, augustine: 248317412, stjohn: 248317414, dangelo: 248317427, sullivan: 248317422, yeh: 248317423 };
 export const LANDMARK_IDS = new Set(Object.values(ID));
@@ -15,6 +16,11 @@ export const INFO = {
   dangelo: ['D\'Angelo Center', 'The student centre, opened in 2006, with a Gothic-style bell tower that looks over DaSilva Memorial Field. Classrooms, study lounges, Starbucks and Taco Bell make it the busiest building between classes.'],
   sullivan: ['Sullivan Hall', 'Home of The School of Education, which has prepared generations of New York City teachers. It stands on the west side of campus beside DaSilva Memorial Field.'],
   yeh: ['Sun Yat Sen Memorial Hall', 'Built in the 1970s in the style of a Chinese palace hall, with orange glazed-tile roofs and a carved stone gateway, in honour of Dr. Sun Yat-sen. Inside is the Dr. M.T. Geoffrey Yeh Art Gallery, which hosts changing exhibitions open to the public.'],
+  arena: ['Carnesecca Arena', 'Home of Red Storm basketball and volleyball. It opened in 1961 as Alumni Hall and was renamed in 2004 for Lou Carnesecca, the Hall of Fame coach who led St. John\'s to the 1985 Final Four. The ticket office is on the east side.'],
+  bent: ['Bent Hall', 'Home of The Peter J. Tobin College of Business. The glass-fronted entrance faces University Road.'],
+  lourdes: ['Lourdes Hall', 'Links Marillac and St. Augustine at the head of the fountain plaza. Climb the steps and turn along the covered upper gallery for a view over the plaza to the D\'Angelo bell tower.'],
+  newman: ['Newman Hall', 'An L-shaped buff-brick hall between University Road and the quad it shares with St. John Hall.'],
+  shield: ['We Are St. John\'s', 'The shield in the middle of Carnesecca Plaza, between the arena and Bent Hall. The motto reads Ecce Agnus: "Behold the Lamb".'],
   gate: ['Main Gate', 'The Utopia Parkway entrance, where most visitors arrive. St. John\'s was founded in 1870 in Brooklyn by the Vincentian Fathers and opened this Queens campus in the 1950s. Walk up University Road to reach the Great Lawn.'],
   fields: ['The Fields', 'St. John\'s athletes have competed as the Red Storm since 1994. The campus fields sit along Union Turnpike and Utopia Parkway.'],
   kaiser: ['Jack Kaiser Stadium', 'Home of Red Storm baseball, named for Jack Kaiser, the longtime St. John\'s baseball coach and athletic director.'],
@@ -119,14 +125,12 @@ export function buildLandmarks({ world, height, chunkOf, GB, C, scene, U }) {
 
   // ---- St. Louise de Marillac Hall: buff brick slab, glass terrace pavilion on the south side ----
   {
-    const b = byId.get(ID.marillac), g = chunkOf(...centroid(b.p));
-    block(g, b.p, b.lo - 3, b.b + b.h, C('#ccb594'), 1, flatRoof);
-    const f = face(b.p, ...toLawn(b.p)), w = Math.min(28, f.L * 0.6), y = height(f.mx + f.nx * 5, f.mz + f.nz * 5);
-    const px = f.mx + f.nx * 4.5, pz = f.mz + f.nz * 4.5;
-    block(g, rect(px, pz, f.rot, w, 9), y - 1, y + 5.5, C('#4f6571'), 4, C('#e9e4da'));
-    box(g, w + 0.8, 0.5, 9.8, px, y + 5.5, pz, f.rot, C('#e9e4da'));
-    sign('ST. LOUISE DE MARILLAC HALL', 22, 1.4, f.mx + f.nx * 0.06, b.b + b.h - 0.3, f.mz + f.nz * 0.06, f.rot, '#ccb594', '#f4efe6');
-    solids.push({ p: rect(px, pz, f.rot, w, 9), base: y - 1, top: y + 6 });
+    // massing from the NYC 3D Model: two tall slabs and a low glazed block toward University Road (details: photospots.js)
+    const b = byId.get(ID.marillac), g = chunkOf(...centroid(b.p)), buff = C('#cbb389');
+    g.roofFaces(b.rf.filter((f) => f[2] > 0), b.lo - 3, buff, 10, flatRoof, flatRoof);
+    g.roofFaces(b.rf.filter((f) => f[2] <= 0), b.lo - 3, buff, 12, flatRoof, flatRoof);
+    const f = face(b.p, ...toLawn(b.p)), y = height(f.mx + f.nx * 5, f.mz + f.nz * 5);
+    sign('ST. LOUISE DE MARILLAC HALL', 16, 1.0, f.mx + f.nx * 0.2, y + 4.3, f.mz + f.nz * 0.2, f.rot, '#cbb389', '#4a4134');
     add('marillac', b.p);
   }
 
@@ -158,7 +162,7 @@ export function buildLandmarks({ world, height, chunkOf, GB, C, scene, U }) {
   // ---- St. Augustine Hall: pale buff slab, stone tower with three tall arches, seal and cross ----
   {
     const b = byId.get(ID.augustine), g = chunkOf(...centroid(b.p)), y = b.b, H = b.h;
-    block(g, b.p, b.lo - 3, y + H, C('#d7cbb1'), 1, flatRoof);
+    block(g, b.p, b.lo - 3, y + H, C('#cdb78f'), 11, flatRoof);   // paired sash windows, from the user's photo of the lane side
     const f = face(b.p, ...toLawn(b.p)), stone = C('#a9a398');
     const tx = f.mx + f.nx * 2, tz = f.mz + f.nz * 2, T = H + 9;
     block(g, rect(tx, tz, f.rot, 15, 5), b.lo - 3, y + T, stone, 0);
@@ -190,15 +194,15 @@ export function buildLandmarks({ world, height, chunkOf, GB, C, scene, U }) {
     add('augustine', b.p, { r: 20 });
   }
 
-  // ---- St. John Hall: art-deco buff brick with stone piers and a stepped central tower ----
+  // ---- St. John Hall: grey fieldstone, windows stacked between stone piers (user's photo of the quad side), stepped tower ----
   {
     const b = byId.get(ID.stjohn), g = chunkOf(...centroid(b.p)), y = b.b, H = 21;
-    const wall = C('#cfbf9f');
-    block(g, b.p, b.lo - 3, y + H, wall, 5, flatRoof);
+    const wall = C('#8d897f');
+    block(g, b.p, b.lo - 3, y + H, wall, 13, flatRoof);
     const f = face(b.p, ...toLawn(b.p)), tx = f.mx + f.nx * 1, tz = f.mz + f.nz * 1;
-    block(g, rect(tx, tz, f.rot, 20, 8), b.lo - 3, y + H + 9, wall, 5, flatRoof);
-    block(g, rect(tx, tz, f.rot, 14, 6), y + H + 9, y + H + 13, C('#d9ccb0'), 0);
-    block(g, rect(tx, tz, f.rot, 8, 4), y + H + 13, y + H + 15.5, C('#e0d5bc'), 0);
+    block(g, rect(tx, tz, f.rot, 20, 8), b.lo - 3, y + H + 9, wall, 13, flatRoof);
+    block(g, rect(tx, tz, f.rot, 14, 6), y + H + 9, y + H + 13, wall, 15);
+    block(g, rect(tx, tz, f.rot, 8, 4), y + H + 13, y + H + 15.5, wall, 15);
     box(g, 5, 4, 0.5, tx + f.nx * 4, y, tz + f.nz * 4, f.rot, C('#3a3a38'));
     const fx = tx + f.nx * 12, fz = tz + f.nz * 12, fy = height(fx, fz);
     g.add(new THREE.CylinderGeometry(0.08, 0.12, 14, 6), at(fx, fy + 7, fz), C('#dddddd'));
@@ -468,6 +472,8 @@ export function buildLandmarks({ world, height, chunkOf, GB, C, scene, U }) {
   const fieldKey = { 'The Ballpark at Saint John\'s': 'kaiser', 'Belson Stadium': 'belson', 'DeSilva Memorial Field and Track': 'dasilva', 'Redstorm Field': 'redstorm' };
   for (const a of world.areas) if (fieldKey[a.n]) add(fieldKey[a.n], a.p, { sight: 'fields', r: 6 });
 
+  buildPhotoSpots({ world, height, chunkOf, GB, C, scene, nightLit, textMesh, rect, box, at, add, byId, solids });
+
   // name plates over doors inside archways (data/overrides.json passages with door_left)
   for (const t of world.passageSigns || []) {
     const m = textMesh(t.text, 3.2, 0.45, '#e9e2d3', '#3b2f25', 'bold 54px Georgia, serif');
@@ -485,26 +491,26 @@ const BUFF = '#cdb592', BRICK = '#9b5a3e', LIGHT = '#c3c0b8', SLATE = '#5e646b';
 export const CAMPUS = {
   248317356: { name: 'Parking Garage', wall: '#a9a7a1', kind: 7, roofCol: '#8d8b86' },
   248317320: { name: 'Carnesecca Arena', wall: '#c9bfa8', kind: 8, sign: 'CARNESECCA ARENA' },
-  248317482: { name: 'Taffner Field House', wall: '#c4ad8a', kind: 8 },
+  248317482: { name: 'Taffner Field House', wall: '#a3a8aa', kind: 8 },
   248317411: { name: 'St. Albert Hall', wall: '#d5cdbb', kind: 6 },
   248317424: { name: 'University Center', wall: '#b9a487', kind: 4 },
   248317326: { name: 'Belson Hall (School of Law)', wall: '#c8b190', kind: 5 },
   1316005416: { name: 'St. Vincent Health Sciences Center', wall: '#dcdedd', kind: 4 },
   248317473: { name: 'Townhouses', wall: '#a2614a', kind: 2, roof: 'hip', roofCol: SLATE },
   248317426: { name: 'Montgoris Dining Hall', wall: BRICK, kind: 4, roof: 'hip', roofCol: SLATE },
-  248317322: { name: 'Bent Hall (Tobin College of Business)', wall: '#9c5b44', kind: 1 },
+  248317322: { name: 'Bent Hall (Tobin College of Business)', wall: '#7d5a47', kind: 9 },
   248317342: { name: 'Donovan Hall', wall: BRICK, kind: 2, roof: 'hip', roofCol: SLATE },
   248317480: { name: 'DaSilva Hall', wall: '#a05f42', kind: 2, roof: 'hip', roofCol: SLATE },
   248317346: { name: 'Hollis Hall', wall: '#975a3f', kind: 2, roof: 'hip', roofCol: SLATE },
   248317408: { name: 'Century Hall', wall: '#a26045', kind: 2, roof: 'hip', roofCol: SLATE },
-  248317410: { name: 'Newman Hall', wall: BUFF, kind: 1 },
+  248317410: { name: 'Newman Hall', wall: '#c9ad7e', kind: 14 },
   840196755: { name: 'Public Safety', wall: '#b39a7a', kind: 2 },
   248317429: { name: 'John Cardinal O\'Connor Hall', wall: BRICK, kind: 2, roof: 'hip', roofCol: SLATE },
   248317331: { name: 'Helen and Hugh L. Carey Hall', wall: '#9e5d41', kind: 2, roof: 'hip', roofCol: SLATE },
   248317459: { name: 'Maintenance', wall: '#a39d93', kind: 0 },
   840196757: { name: 'Little Theatre', wall: '#c4ae8c', kind: 8 },
   248317479: { name: 'College of Pharmacy', wall: '#d2c8b5', kind: 6 },
-  248317338: { name: 'Chiang Ching-kuo Hall', wall: BUFF, kind: 1 },
+  248317338: { name: 'Chiang Ching-kuo Hall', wall: '#c4ab8c', kind: 6 },
   248317339: { name: 'Lourdes Hall', wall: BUFF, kind: 1 },
   840196754: { name: 'ROTC Center', wall: '#b39a7a', kind: 2 },
   248317474: { name: 'Field shed', wall: '#9c968c', kind: 0 },

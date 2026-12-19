@@ -1,6 +1,7 @@
 // World: terrain, painted ground, buildings, trees, benches, fields, sky and time of day.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { PHOTO_IDS, PHOTO_NAMES } from './photospots.js';
 import { buildLandmarks, LANDMARK_IDS, CAMPUS, CAMPUS_ROOF, GATE } from './landmarks.js';
 
 export const LAT0 = 40.7216, LON0 = -73.7946;
@@ -60,7 +61,44 @@ export function patchMat(mat, { facade = false, snow = true } = {}) {
       .replace('#include <color_fragment>', `#include <color_fragment>
         float winMask = 0.0;
         ${facade ? `
-        if (vFac.w > 0.5) {
+        float fwU = fwidth(vFac.x), fwV = fwidth(vFac.y);
+        if (vFac.w > 8.9) {   // matched to photos; w = kind + bays / 256, u starts at the first bay, floors count down from the roof
+          // 9 Bent: wide dark strips, 10 Marillac: white triple windows + grille, 11 paired sashes, 12 plain brick,
+          // 13 fieldstone with spandrel strips, 14 blue-framed windows, 15 plain fieldstone
+          float k = floor(vFac.w + 0.001), nb = floor(fract(vFac.w) * 256.0 + 0.5), u = vFac.x, v = vFac.y, h = vFac.z;
+          bool ston = k == 13.0 || k == 15.0;
+          vec2 cs = ston ? vec2(0.66, 0.36) : vec2(0.23, 0.08);
+          float row = floor(v / cs.y), cx = u / cs.x + (ston ? fract(row * 0.618) : 0.5 * mod(row, 2.0));
+          float rn = fract(sin(dot(vec2(floor(cx), row), vec2(12.9898, 78.233))) * 43758.5453);
+          float near = 1.0 - smoothstep(0.3, 1.0, max(fwU / cs.x, fwV / cs.y));
+          float joint = 1.0 - step(ston ? 0.05 : 0.07, fract(cx)) * step(ston ? 0.09 : 0.15, fract(v / cs.y));
+          vec3 wall = diffuseColor.rgb * (1.0 + (rn - 0.5) * (ston ? 0.55 : 0.24) * near);
+          if (ston) wall = mix(wall, wall * vec3(1.22, 1.0, 0.74), step(0.62, fract(rn * 7.0)) * near);
+          wall = mix(wall, diffuseColor.rgb * 1.22, joint * 0.55 * near);
+          wall *= mix(0.93, 1.04, smoothstep(0.0, h, v));
+          float bay = k == 9.0 ? 4.9 : k == 13.0 ? 4.2 : k == 14.0 ? 4.3 : 5.0;
+          float flo = k == 9.0 ? 4.0 : k == 10.0 ? 3.75 : k == 11.0 ? 3.9 : 3.6;
+          float ww = k == 9.0 ? 3.9 : k == 10.0 ? 3.1 : k == 11.0 ? 3.3 : k == 13.0 ? 2.6 : 1.9;
+          float wh = k == 9.0 ? 2.2 : k == 11.0 ? 2.2 : 2.0;
+          float panes = k == 9.0 || k == 10.0 ? 3.0 : 2.0;
+          float tv = h - 1.3 - v, fl = floor(tv / flo), ly = tv - fl * flo - 0.6, lx = (fract(u / bay) - 0.5) * bay;
+          float ok = k == 12.0 || k == 15.0 ? 0.0 : step(0.0, u) * step(u, nb * bay) * step(0.0, tv) * step(3.3, h - 1.3 - fl * flo - 0.6 - wh);
+          if (k == 13.0) wall = mix(wall, vec3(0.50, 0.52, 0.52), ok * step(abs(lx), ww * 0.5 + 0.05));
+          float inW = ok * step(abs(lx), ww * 0.5) * step(0.0, ly) * step(ly, wh);
+          if (k == 11.0) inW *= step(0.3, abs(lx));
+          float pw = ww / panes, ex = min(abs(fract((lx + ww * 0.5) / pw) - 0.5), 0.5);
+          float bar = max(step(pw * 0.5 - 0.06, ex * pw), max(step(abs(ly - wh * 0.64), 0.04), max(step(ly, 0.08), step(wh - 0.08, ly))));
+          bar = mix(bar, 0.2, smoothstep(0.06, 0.25, fwU));
+          float rw = fract(sin(dot(vec2(floor(u / bay), fl), vec2(39.3, 11.7))) * 24634.63);
+          vec3 glass = mix(uGlass * 0.6, vec3(0.50, 0.58, 0.64), 0.4 * (1.0 - ly / wh));
+          glass = mix(glass, vec3(0.70, 0.71, 0.68), 0.75 * step(ly, wh * (rw * 0.9 - 0.1)));   // roller blinds
+          glass *= mix(0.55, 1.0, smoothstep(0.1, 0.3, ly));                                     // shade under the lintel
+          vec3 frameC = k == 9.0 ? vec3(0.10, 0.085, 0.075) : k == 14.0 ? vec3(0.16, 0.24, 0.30) : vec3(0.74, 0.75, 0.74);
+          diffuseColor.rgb = mix(wall, mix(glass, frameC, bar), inW);
+          if (k == 10.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.14, 0.12), ok * step(abs(lx), 0.65) * step(wh + 0.35, ly) * step(ly, wh + 0.75));
+          if (v > h - 0.22) diffuseColor.rgb = vec3(0.62, 0.62, 0.60);   // metal coping
+          winMask = inW * (1.0 - bar) * step(0.4, rw);
+        } else if (vFac.w > 0.5) {
           float k = vFac.w, u = vFac.x, v = vFac.y, h = vFac.z;
           // 1 campus brick, 2 house, 3 tall stone (arched), 4 glass wall, 5 vertical piers (art deco)
           float bay = k < 1.5 ? 3.3 : k < 2.5 ? 3.6 : k < 3.5 ? 3.6 : k < 4.5 ? 1.6 : k < 5.5 ? 2.4 : 6.0;
@@ -98,6 +136,10 @@ export function patchMat(mat, { facade = false, snow = true } = {}) {
   return mat;
 }
 
+// photo-matched kinds centre a whole number of bays on every wall: returns [u at the wall's start, encoded kind]
+const BAY = { 9: 4.9, 10: 5, 11: 5, 13: 4.2, 14: 4.3 };
+const bays = (kind, L) => { const b = BAY[kind]; if (!b) return [0, kind]; const n = Math.max(0, Math.floor((L - 0.5) / b)); return [-(L - n * b) / 2, kind + n / 256]; };
+
 // ---------- geometry accumulator (one merged mesh per chunk) ----------
 export class GB {
   constructor() { this.p = []; this.n = []; this.c = []; this.f = []; }
@@ -125,7 +167,8 @@ export class GB {
     for (let i = 0; i < ring.length; i += 2) {
       const ax = ring[i], az = ring[i + 1], bx = ring[(i + 2) % ring.length], bz = ring[(i + 3) % ring.length];
       const L = Math.hypot(bx - ax, bz - az);
-      const f = (uu, v) => [uu, v, h, kind];
+      let kd = kind; if (kind >= 9) [u, kd] = bays(kind, L);
+      const f = (uu, v) => [uu, v, h, kd];
       this.tri([ax, y0, az], [bx, y0, bz], [bx, y1, bz], col, f(u, 0), f(u + L, 0), f(u + L, h));
       this.tri([ax, y0, az], [bx, y1, bz], [ax, y1, az], col, f(u, 0), f(u + L, h), f(u, h));
       u += Math.ceil(L / 3.3) * 3.3 + 1.65; // restart bays per wall so windows sit centred-ish
@@ -143,7 +186,8 @@ export class GB {
       for (let i = 0; i < v.length; i++) {
         const a = v[i], b = v[(i + 1) % v.length], L = Math.hypot(b[0] - a[0], b[2] - a[2]);
         if (L < 0.05) continue;
-        const ha = a[1] - y0, hb = b[1] - y0, F = (uu, h, H) => [uu, h, H, kind];
+        let kd = kind; if (kind >= 9) [u, kd] = bays(kind, L);
+        const ha = a[1] - y0, hb = b[1] - y0, F = (uu, h, H) => [uu, h, H, kd];
         this.tri([a[0], y0, a[2]], [b[0], y0, b[2]], [b[0], b[1], b[2]], wallCol, F(u, 0, ha), F(u + L, 0, hb), F(u + L, hb, hb));
         this.tri([a[0], y0, a[2]], [b[0], b[1], b[2]], [a[0], a[1], a[2]], wallCol, F(u, 0, ha), F(u + L, hb, hb), F(u, ha, ha));
         u += Math.ceil(L / 3.3) * 3.3 + 1.65;
@@ -206,7 +250,7 @@ export class GB {
   }
 }
 // keep the part of ring r where f(x, z) >= 0 (Sutherland-Hodgman against one line)
-function clipHalf(r, f) {
+export function clipHalf(r, f) {
   const o = [], n = r.length;
   for (let i = 0; i < n; i += 2) {
     const j = (i + 2) % n, ax = r[i], az = r[i + 1], bx = r[j], bz = r[j + 1], fa = f(ax, az), fb = f(bx, bz);
@@ -324,6 +368,7 @@ export function paintGround(ctx, world, season, sizePx, forMap = false) {
     if (cov && cov.data && (k === 'grass' || k === 'campus' || k === 'parking' || k === 'wood')) continue;   // land cover has them
     ctx.fillStyle = col[k]; poly(a.p); ctx.fill();
   }
+  for (const q of world.photoGround || []) { ctx.fillStyle = season === 'winter' && q.k !== 'grass' ? P.plaza : q.k === 'grass' ? P.grass : q.col; poly(q.p); ctx.fill(); }
   // parking aisles: asphalt with stall lines either side. Some lots (the one just inside the Utopia Parkway gate)
   // are mapped only as aisles, with no lot outline.
   ctx.lineCap = 'butt';
@@ -656,6 +701,7 @@ export function buildWorld(scene, world, detail, height) {
     const g = chunkOf(cx, cz), inC = inCampus(cx, cz), st = CAMPUS[b.id];
     const sx = st || { wall: '#cdb592', kind: 1 };
     if (st && st.name && !b.n) b.n = st.name;
+    if (PHOTO_NAMES[b.id]) b.n = PHOTO_NAMES[b.id];   // names read off the signs in the user's photos
     const lift = b.mh || 0, y0 = lift ? b.b + lift : b.b - 3;   // min_height: raised building (bridge, canopy)
     const area0 = Math.abs(signedArea(r0));
     const house = !inC && !st && (HOUSE.has(b.t) || (b.t === 'yes' && area0 < 160 && b.h <= 10));
@@ -667,7 +713,8 @@ export function buildWorld(scene, world, detail, height) {
       world.solids.push({ p: r, base: lift ? b.b + lift : b.b, top: b.b + b.h, ...(first ? { id: b.id, n: b.n, h: b.h } : {}) });
       first = false;
     }
-    if (LANDMARK_IDS.has(b.id) || b.parts) continue;   // landmarks are modelled in landmarks.js; parts drawn below
+    b.pieces = pieces;
+    if (LANDMARK_IDS.has(b.id) || PHOTO_IDS.has(b.id) || b.parts) continue;   // landmarks are modelled in landmarks.js; parts drawn below
     const roofC = C(sx.roofCol || CAMPUS_ROOF), hRoof = pick(houseRoofs);
     if (b.rf && !q && !lift && !house) {   // measured roof levels (NYC 3D Model; flat faces only, so houses keep pitched roofs)
       g.roofFaces(b.rf, y0, wallC, st || inC ? sx.kind : house ? 2 : 1, st || inC ? roofC : flatRoof, st || inC ? roofC : hRoof);
@@ -763,6 +810,7 @@ export function buildWorld(scene, world, detail, height) {
   // --- benches (OSM + along campus paths) ---
   const benches = [];
   for (let i = 0; i < world.benches.length; i += 2) benches.push({ x: world.benches[i], z: world.benches[i + 1], yaw: rnd() * 6.28 });
+  benches.push(...(world.extraBenches || []));
   for (const r of world.roads) {
     if (r.k !== 'path' || r.u) continue;
     for (let i = 0; i < r.p.length - 2; i += 2) {
@@ -778,12 +826,14 @@ export function buildWorld(scene, world, detail, height) {
       }
     }
   }
+  // honey-coloured slats on black iron ends, as in the user's plaza photos
+  const tint = (geo, col) => { const c = C(col), n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); return geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); };
+  const slat = (w, h, d, x, y, z) => tint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), '#c99a5b'), iron = (w, h, d, x, y, z) => tint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), '#1b1c1f');
   const benchGeo = mergeGeometries([
-    new THREE.BoxGeometry(1.8, 0.06, 0.45).translate(0, 0.45, 0),
-    new THREE.BoxGeometry(1.8, 0.4, 0.05).translate(0, 0.72, -0.22).rotateX(0),
-    ...[-0.8, 0.8].flatMap((x) => [new THREE.BoxGeometry(0.06, 0.45, 0.42).translate(x, 0.225, 0)]),
+    slat(1.8, 0.05, 0.2, 0, 0.45, 0.12), slat(1.8, 0.05, 0.2, 0, 0.45, -0.1), slat(1.8, 0.16, 0.04, 0, 0.62, -0.22), slat(1.8, 0.16, 0.04, 0, 0.82, -0.24),
+    ...[-0.86, 0.86].flatMap((x) => [iron(0.06, 0.45, 0.07, x, 0.225, 0.2), iron(0.06, 0.92, 0.07, x, 0.46, -0.24), iron(0.06, 0.05, 0.48, x, 0.66, 0)]),
   ]);
-  const benchMesh = new THREE.InstancedMesh(benchGeo, patchMat(new THREE.MeshLambertMaterial({ color: '#7a5434' })), benches.length);
+  const benchMesh = new THREE.InstancedMesh(benchGeo, patchMat(new THREE.MeshLambertMaterial({ vertexColors: true })), benches.length);
   benches.forEach((b, i) => {
     b.y = height(b.x, b.z);
     e.set(0, b.yaw, 0); qn.setFromEuler(e); m4.compose(v3.set(b.x, b.y, b.z), qn, sc.set(1, 1, 1));
@@ -888,7 +938,8 @@ function buildFields(world, height, chunkOf, C) {
     const edge = stadium ? orientedRect(stadium.p).hd + 2 : o.hd + 6;
     const [sx, sz] = at(0, -edge), rot = Math.atan2(-s, c) + Math.PI / 2;
     stand(g, sx, sz, Math.atan2(o.cx - sx, o.cz - sz), Math.min(o.hw * 1.3, 75), 12, true);
-    const [bx, bz] = at(o.hw + (stadium ? 22 : 12), 0); scoreboard(g, bx, bz, Math.atan2(o.cx - bx, o.cz - bz) , 12);
+    const far = Math.hypot(at(o.hw, 0)[0] - 95, at(o.hw, 0)[1] + 278) < 25 ? -1 : 1;   // Belson: not on the plaza side (its wall and banners are there)
+    const [bx, bz] = at(far * (o.hw + (stadium ? 22 : 12)), 0); scoreboard(g, bx, bz, Math.atan2(o.cx - bx, o.cz - bz) , 12);
     for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const [px, pz] = at(u * (o.hw + 8), v * (edge + 6)); pole(g, px, pz); }
   }
 }
@@ -1029,7 +1080,7 @@ function buildDetails(scene, world, height, chunkOf, C) {
   for (const r of world.roads) if ((r.k === 'path' || r.k === 'steps') && inCampus(r.p[0], r.p[1])) for (let i = 0; i < r.p.length; i += 2) paths.push([r.p[i], r.p[i + 1]]);
   const door = C('#33373b'), frame = C('#ddd5c4'), canopy = C('#e7e2d6');
   for (const s of world.solids) {
-    if (s.id == null || LANDMARK_IDS.has(s.id) || !inCampus(s.p[0], s.p[1]) || Math.abs(signedArea(s.p)) < 300) continue;
+    if (s.id == null || LANDMARK_IDS.has(s.id) || PHOTO_IDS.has(s.id) || !inCampus(s.p[0], s.p[1]) || Math.abs(signedArea(s.p)) < 300) continue;
     let best = null, bd = 1e9;
     for (let i = 0, j = s.p.length - 2; i < s.p.length; j = i, i += 2) {
       const ax = s.p[j], az = s.p[j + 1], bx = s.p[i], bz = s.p[i + 1], L = Math.hypot(bx - ax, bz - az);

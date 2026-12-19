@@ -189,3 +189,14 @@ OpenStreetMap via Overpass (ODbL). Terrain: AWS Terrain Tiles (Terrarium; USGS 3
   hand-set wings were 7.5 m too tall.
 - Feet, bike and benches rest on the paving that is drawn (`pavedIndex` in `world.js`), not on the terrain under it.
   Check: `node tools/test_paved.mjs`.
+
+## Round 9: the university's drone tour (2026-12-19)
+
+- Source: the public "Drone Tour of St. John's University Campus" on the university's own YouTube channel (8 years old),
+  viewed in the player as modelling reference. No frames or audio are in the repo or on the site. A second drone video
+  was left out because the user said it is not this campus.
+- Rebuilt in `src/photospots.js`: St. Augustine Hall (fieldstone front, limestone portico, oval patio), St. Thomas More
+  Church (white octagon, lantern, curved entrance), the Little Theatre, Montgoris Dining Hall's glass end and entrance.
+- Facade kind 16: Residence Village halls, tan brick with grey bands under pale metal roofs; Donovan Hall is redder.
+- By eye, not measured: the Little Theatre's 6 m height (its NYC height belongs to the taller buildings beside it), the
+  church's octagon and round hall, the patio's size.

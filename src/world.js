@@ -64,7 +64,8 @@ export function patchMat(mat, { facade = false, snow = true } = {}) {
         float fwU = fwidth(vFac.x), fwV = fwidth(vFac.y);
         if (vFac.w > 8.9) {   // matched to photos; w = kind + bays / 256, u starts at the first bay, floors count down from the roof
           // 9 Bent: wide dark strips, 10 Marillac: white triple windows + grille, 11 paired sashes, 12 plain brick,
-          // 13 fieldstone with spandrel strips, 14 blue-framed windows, 15 plain fieldstone
+          // 13 fieldstone with spandrel strips, 14 blue-framed windows, 15 plain fieldstone,
+          // 16 residence halls: grey stone bands, small windows
           float k = floor(vFac.w + 0.001), nb = floor(fract(vFac.w) * 256.0 + 0.5), u = vFac.x, v = vFac.y, h = vFac.z;
           bool ston = k == 13.0 || k == 15.0;
           vec2 cs = ston ? vec2(0.66, 0.36) : vec2(0.23, 0.08);
@@ -76,14 +77,15 @@ export function patchMat(mat, { facade = false, snow = true } = {}) {
           if (ston) wall = mix(wall, wall * vec3(1.14, 1.0, 0.82), step(0.62, fract(rn * 7.0)) * near);
           wall = mix(wall, diffuseColor.rgb * 1.22, joint * 0.55 * near);
           wall *= mix(0.93, 1.04, smoothstep(0.0, h, v));
-          float bay = k == 9.0 ? 4.9 : k == 13.0 ? 4.2 : k == 14.0 ? 4.3 : 5.0;
-          float flo = k == 9.0 ? 4.0 : k == 10.0 ? 3.75 : k == 11.0 ? 3.9 : 3.6;
-          float ww = k == 9.0 ? 3.9 : k == 10.0 ? 3.1 : k == 11.0 ? 3.3 : k == 13.0 ? 2.6 : 1.9;
-          float wh = k == 9.0 ? 2.2 : k == 11.0 ? 2.2 : 2.0;
+          float bay = k == 9.0 ? 4.9 : k == 13.0 ? 4.2 : k == 14.0 ? 4.3 : k == 16.0 ? 3.6 : 5.0;
+          float flo = k == 9.0 ? 4.0 : k == 10.0 ? 3.75 : k == 11.0 ? 3.9 : k == 16.0 ? 3.1 : 3.6;
+          float ww = k == 9.0 ? 3.9 : k == 10.0 ? 3.1 : k == 11.0 ? 3.3 : k == 13.0 ? 2.6 : k == 16.0 ? 1.5 : 1.9;
+          float wh = k == 9.0 ? 2.2 : k == 11.0 ? 2.2 : k == 16.0 ? 1.6 : 2.0;
           float panes = k == 9.0 || k == 10.0 ? 3.0 : 2.0;
           float tv = h - 1.3 - v, fl = floor(tv / flo), ly = tv - fl * flo - 0.6, lx = (fract(u / bay) - 0.5) * bay;
           float ok = k == 12.0 || k == 15.0 ? 0.0 : step(0.0, u) * step(u, nb * bay) * step(0.0, tv) * step(3.3, h - 1.3 - fl * flo - 0.6 - wh);
           if (k == 13.0) wall = mix(wall, vec3(0.50, 0.52, 0.52), ok * step(abs(lx), ww * 0.5 + 0.05));
+          if (k == 16.0) wall = mix(wall, vec3(0.50, 0.51, 0.51), step(0.0, tv) * step(fract(tv / (2.0 * flo)), 0.045));
           float inW = ok * step(abs(lx), ww * 0.5) * step(0.0, ly) * step(ly, wh);
           if (k == 11.0) inW *= step(0.3, abs(lx));
           float pw = ww / panes, ex = min(abs(fract((lx + ww * 0.5) / pw) - 0.5), 0.5);
@@ -137,7 +139,7 @@ export function patchMat(mat, { facade = false, snow = true } = {}) {
 }
 
 // photo-matched kinds centre a whole number of bays on every wall: returns [u at the wall's start, encoded kind]
-const BAY = { 9: 4.9, 10: 5, 11: 5, 13: 4.2, 14: 4.3 };
+const BAY = { 9: 4.9, 10: 5, 11: 5, 13: 4.2, 14: 4.3, 16: 3.6 };
 const bays = (kind, L) => { const b = BAY[kind]; if (!b) return [0, kind]; const n = Math.max(0, Math.floor((L - 0.5) / b)); return [-(L - n * b) / 2, kind + n / 256]; };
 
 // ---------- geometry accumulator (one merged mesh per chunk) ----------
@@ -725,7 +727,7 @@ export function buildWorld(scene, world, detail, height) {
       if (lift) { g.walls(r, y0, b.b + b.h, wallC, sx.kind); g.flat(r, b.b + b.h, roofC); g.flat(r, y0, C('#bdb3a2'), true); continue; }
       if (st || inC) {
         if ((b.roof || sx.roof) === 'hip' && !q) {
-          const o = orientedRect(r), rh = Math.min(6, o.hd * 0.55);
+          const o = orientedRect(r), rh = sx.rise || Math.min(6, o.hd * 0.55);
           g.walls(r, y0, b.b + b.h - rh, wallC, sx.kind); g.hipAxis(r, b.b + b.h - rh, b.b + b.h, roofC);
         } else {
           g.walls(r, y0, b.b + b.h, wallC, sx.kind); g.flat(r, b.b + b.h, roofC);

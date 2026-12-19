@@ -134,66 +134,6 @@ export function buildLandmarks({ world, height, chunkOf, GB, C, scene, U }) {
     add('marillac', b.p);
   }
 
-  // ---- St. Thomas More Church: low tan octagon, pitched roof up to a drum, dome and glass lantern ----
-  {
-    const b = byId.get(ID.church), r = b.p, [cx, cz] = centroid(r), g = chunkOf(cx, cz), y = b.b;
-    let R = 0; for (let i = 0; i < r.length; i += 2) R += Math.hypot(r[i] - cx, r[i + 1] - cz); R /= r.length / 2;
-    const wall = C('#c9b799'), roof = C('#b7aa93'), light = C('#e4ddcf');
-    g.walls(r, b.lo - 3, y + 8.5, wall, 5);
-    g.hip(r, y + 8.5, y + 13.5, roof, 0.36);
-    const dr = R * 0.33;
-    g.add(new THREE.CylinderGeometry(dr, dr, 3, 8), at(cx, y + 15, cz), light);
-    g.add(new THREE.ConeGeometry(dr * 1.05, 3.6, 8), at(cx, y + 18.3, cz), C('#d9d1c1'));
-    g.add(new THREE.CylinderGeometry(1.5, 1.5, 3, 8), at(cx, y + 21.2, cz), C('#55666f'));
-    g.add(new THREE.ConeGeometry(1.9, 1.2, 8), at(cx, y + 23.3, cz), light);
-    box(g, 0.3, 3, 0.3, cx, y + 23.8, cz, 0, C('#3b3b3b')); box(g, 1.5, 0.3, 0.3, cx, y + 25.6, cz, 0, C('#3b3b3b'));
-    // entrance portico facing the Great Lawn (north)
-    const f = face(r, ...toLawn(r)), px = f.mx + f.nx * 3, pz = f.mz + f.nz * 3;
-    box(g, 14, 2.4, 6, px, y + 7, pz, f.rot, light);
-    for (const s of [-3.6, 3.6]) {
-      const c = Math.cos(f.rot), sn = Math.sin(f.rot);
-      g.add(new THREE.CylinderGeometry(0.65, 0.7, 7, 10), at(px + s * c + f.nx * 2, y + 3.5, pz - s * sn + f.nz * 2), light);
-    }
-    box(g, 4.5, 3.6, 0.3, f.mx + f.nx * 0.2, y, f.mz + f.nz * 0.2, f.rot, C('#5a4c3c'));
-    sign('ST. THOMAS MORE CHURCH', 12, 1.1, px + f.nx * 3.02, y + 8.2, pz + f.nz * 3.02, f.rot, '#e4ddcf', '#4a4134');
-    add('church', r, { r: 22 });
-  }
-
-  // ---- St. Augustine Hall: pale buff slab, stone tower with three tall arches, seal and cross ----
-  {
-    const b = byId.get(ID.augustine), g = chunkOf(...centroid(b.p)), y = b.b, H = b.h;
-    block(g, b.p, b.lo - 3, y + H, C('#cdb78f'), 11, flatRoof);   // paired sash windows, from the user's photo of the lane side
-    const f = face(b.p, ...toLawn(b.p)), stone = C('#a9a398');
-    const tx = f.mx + f.nx * 2, tz = f.mz + f.nz * 2, T = H + 9;
-    block(g, rect(tx, tz, f.rot, 15, 5), b.lo - 3, y + T, stone, 0);
-    const c = Math.cos(f.rot), s = Math.sin(f.rot);
-    for (const k of [-1, 0, 1]) {
-      const ax = tx + k * 3.9 * c + f.nx * 2.5, az = tz - k * 3.9 * s + f.nz * 2.5;
-      box(g, 3.0, 10, 0.4, ax, y + 7, az, f.rot, C('#d9d2c2'));
-      g.add(new THREE.CylinderGeometry(1.5, 1.5, 0.4, 12, 1, false, 0, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI / 2), at(ax, y + 17, az, f.rot), C('#d9d2c2'));
-      for (const wy of [8.2, 11.4, 14.6]) box(g, 1.0, 1.9, 0.45, ax, y + wy, az, f.rot, C('#4c5257'));   // windows in each limestone bay
-      box(g, 2.2, 3.2, 0.5, ax, y, az, f.rot, C('#3a3a38'));
-    }
-    for (const k of [-1.5, -0.5, 0.5, 1.5]) box(g, 0.9, T - 8, 0.5, tx + k * 3.9 * c + f.nx * 2.45, y, tz - k * 3.9 * s + f.nz * 2.45, f.rot, C('#ddd6c6'));   // pale pilasters
-    box(g, 6, 0.9, 0.5, tx + f.nx * 2.7, y + 3.2, tz + f.nz * 2.7, f.rot, C('#e2dccd'));   // door lintel
-    // forecourt: low stone walls, patio umbrellas and tables to the right, flagpole with the US flag to the left
-    const P = (u, n) => [tx + u * c + f.nx * n, tz - u * s + f.nz * n];
-    for (const u of [-9, 9]) { const [x, z] = P(u, 9); box(g, 10, 0.75, 0.55, x, height(x, z), z, f.rot, stone); box(g, 10.2, 0.1, 0.7, x, height(x, z) + 0.75, z, f.rot, C('#ddd6c6')); }
-    for (let k = 0; k < 6; k++) {
-      const [x, z] = P(15 + (k % 3) * 5.5, 6 + Math.floor(k / 3) * 5), gy = height(x, z);
-      g.add(new THREE.CylinderGeometry(0.04, 0.04, 2.4, 5), at(x, gy + 1.2, z), C('#d9d4ca'));
-      g.add(new THREE.ConeGeometry(1.6, 0.55, 8), at(x, gy + 2.5, z), C('#eee6d3'));
-      g.add(new THREE.CylinderGeometry(0.6, 0.6, 0.05, 12), at(x, gy + 0.75, z), C('#8a6f52'));
-      for (const a of [0, 2.1, 4.2]) box(g, 0.45, 0.45, 0.45, x + Math.cos(a) * 1.0, gy, z + Math.sin(a) * 1.0, a, C('#8a6f52'));
-    }
-    { const [x, z] = P(-10.5, 4), gy = height(x, z); g.add(new THREE.CylinderGeometry(0.07, 0.11, 13, 6), at(x, gy + 6.5, z), C('#dcdcdc')); usFlag(x + Math.cos(f.rot) * 1.35, gy + 11.9, z - Math.sin(f.rot) * 1.35, f.rot); }
-    g.add(new THREE.CylinderGeometry(2.7, 2.7, 0.3, 24).rotateX(Math.PI / 2), at(tx + f.nx * 2.6, y + T - 4.5, tz + f.nz * 2.6, f.rot), C('#ece6d8'));
-    g.add(new THREE.CylinderGeometry(1.9, 1.9, 0.35, 24).rotateX(Math.PI / 2), at(tx + f.nx * 2.65, y + T - 4.5, tz + f.nz * 2.65, f.rot), C('#b8a27a'));
-    box(g, 0.4, 5, 0.4, tx, y + T, tz, f.rot, C('#ece6d8')); box(g, 2.6, 0.4, 0.4, tx, y + T + 3.3, tz, f.rot, C('#ece6d8'));
-    solids.push({ p: rect(tx, tz, f.rot, 15, 5), base: b.lo - 3, top: y + T });
-    add('augustine', b.p, { r: 20 });
-  }
-
   // ---- St. John Hall: grey fieldstone, windows stacked between stone piers (user's photo of the quad side), stepped tower ----
   {
     const b = byId.get(ID.stjohn), g = chunkOf(...centroid(b.p)), y = b.b, T = 20.2;   // T: measured roof of the central tower
@@ -473,7 +413,7 @@ export function buildLandmarks({ world, height, chunkOf, GB, C, scene, U }) {
   const fieldKey = { 'The Ballpark at Saint John\'s': 'kaiser', 'Belson Stadium': 'belson', 'DeSilva Memorial Field and Track': 'dasilva', 'Redstorm Field': 'redstorm' };
   for (const a of world.areas) if (fieldKey[a.n]) add(fieldKey[a.n], a.p, { sight: 'fields', r: 6 });
 
-  buildPhotoSpots({ world, height, chunkOf, GB, C, scene, nightLit, textMesh, rect, box, at, add, byId, solids });
+  buildPhotoSpots({ ID, usFlag, world, height, chunkOf, GB, C, scene, nightLit, textMesh, rect, box, at, add, byId, solids });
 
   // name plates over doors inside archways (data/overrides.json passages with door_left)
   for (const t of world.passageSigns || []) {
@@ -488,7 +428,7 @@ export const SIGHTS = ['marillac', 'church', 'augustine', 'stjohn', 'dangelo', '
 
 // Every other campus building, described from photos and aerial imagery (OSM id -> look). Heights come from
 // NYC Open Data measured roof heights in the bake. kind: facade pattern (see patchMat); roof: flat | hip.
-const BUFF = '#cdb592', BRICK = '#9b5a3e', LIGHT = '#c3c0b8', SLATE = '#5e646b';
+const BUFF = '#cdb592', BRICK = '#9b5a3e', LIGHT = '#c3c0b8', SLATE = '#5e646b', METAL = '#b4bcc2';   // METAL: pale standing-seam roofs of the Residence Village
 export const CAMPUS = {
   248317356: { name: 'Parking Garage', wall: '#a9a7a1', kind: 7, roofCol: '#8d8b86' },
   248317320: { name: 'Carnesecca Arena', wall: '#c9bfa8', kind: 8, sign: 'CARNESECCA ARENA' },
@@ -498,16 +438,16 @@ export const CAMPUS = {
   248317326: { name: 'Belson Hall (School of Law)', wall: '#c8b190', kind: 5 },
   1316005416: { name: 'St. Vincent Health Sciences Center', wall: '#dcdedd', kind: 4 },
   248317473: { name: 'Townhouses', wall: '#a2614a', kind: 2, roof: 'hip', roofCol: SLATE },
-  248317426: { name: 'Montgoris Dining Hall', wall: BRICK, kind: 4, roof: 'hip', roofCol: SLATE },
+  248317426: { name: 'Montgoris Dining Hall', wall: '#bf976c', kind: 12, roofCol: METAL },
   248317322: { name: 'Bent Hall (Tobin College of Business)', wall: '#7d5a47', kind: 9 },
-  248317342: { name: 'Donovan Hall', wall: BRICK, kind: 2, roof: 'hip', roofCol: SLATE },
-  248317480: { name: 'DaSilva Hall', wall: '#a05f42', kind: 2, roof: 'hip', roofCol: SLATE },
-  248317346: { name: 'Hollis Hall', wall: '#975a3f', kind: 2, roof: 'hip', roofCol: SLATE },
-  248317408: { name: 'Century Hall', wall: '#a26045', kind: 2, roof: 'hip', roofCol: SLATE },
+  248317342: { name: 'Donovan Hall', wall: '#a86a49', kind: 16, roof: 'hip', rise: 1.8, roofCol: METAL },
+  248317480: { name: 'DaSilva Hall', wall: '#bb8d62', kind: 16, roof: 'hip', rise: 1.8, roofCol: METAL },
+  248317346: { name: 'Hollis Hall', wall: '#bb8d62', kind: 16, roof: 'hip', rise: 1.8, roofCol: METAL },
+  248317408: { name: 'Century Hall', wall: '#c49d70', kind: 16, roofCol: METAL },
   248317410: { name: 'Newman Hall', wall: '#c9ad7e', kind: 14 },
   840196755: { name: 'Public Safety', wall: '#b39a7a', kind: 2 },
-  248317429: { name: 'John Cardinal O\'Connor Hall', wall: BRICK, kind: 2, roof: 'hip', roofCol: SLATE },
-  248317331: { name: 'Helen and Hugh L. Carey Hall', wall: '#9e5d41', kind: 2, roof: 'hip', roofCol: SLATE },
+  248317429: { name: 'John Cardinal O\'Connor Hall', wall: '#c49d70', kind: 16, roof: 'hip', rise: 1.8, roofCol: METAL },
+  248317331: { name: 'Helen and Hugh L. Carey Hall', wall: '#c49d70', kind: 16, roofCol: METAL },
   248317459: { name: 'Maintenance', wall: '#a39d93', kind: 0 },
   840196757: { name: 'Little Theatre', wall: '#c4ae8c', kind: 8 },
   248317479: { name: 'College of Pharmacy', wall: '#d2c8b5', kind: 6 },

@@ -1,13 +1,13 @@
-// Places rebuilt from the user's own photos: Carnesecca Arena and its plaza, Bent Hall / Tobin entrance, the
+// Places rebuilt from the user's own photos and from the university's public drone tour (reference only, nothing copied): Carnesecca Arena and its plaza, Bent Hall / Tobin entrance, the
 // Marillac campus store and terrace, Lourdes Hall with its walkable gallery, Newman Hall, the Belson Stadium wall,
-// and the quad between Newman and St. John Hall. Outlines and roof levels are measured (OSM, NYC 3D Model);
+// the quad between Newman and St. John Hall, St. Augustine Hall, St. Thomas More Church, the Little Theatre and the dining hall. Outlines and roof levels are measured (OSM, NYC 3D Model);
 // positions of signs, windows, planters and furniture are read off the photos by eye.
 import * as THREE from 'three';
 import { clipHalf, pointInRing, patchMat } from './world.js';
 
-const ARENA = 248317320, BENT = 248317322, LOURDES = 248317339, NEWMAN = 248317410, MARILLAC = 248317419;
-export const PHOTO_IDS = new Set([ARENA, BENT, LOURDES]);   // drawn here instead of by the generic building code
-export const PHOTO_NAMES = { [ARENA]: 'Carnesecca Arena', [BENT]: 'Bent Hall', [LOURDES]: 'Lourdes Hall', [NEWMAN]: 'Newman Hall' };
+const ARENA = 248317320, BENT = 248317322, LOURDES = 248317339, NEWMAN = 248317410, MARILLAC = 248317419, THEATRE = 840196757, DINING = 248317426;
+export const PHOTO_IDS = new Set([ARENA, BENT, LOURDES, THEATRE]);   // drawn here instead of by the generic building code
+export const PHOTO_NAMES = { [ARENA]: 'Carnesecca Arena', [BENT]: 'Bent Hall', [LOURDES]: 'Lourdes Hall', [NEWMAN]: 'Newman Hall', [THEATRE]: 'The Little Theatre' };
 
 // ---------- paving textures: one small repeating canvas each ----------
 function paverTexture(kind) {
@@ -30,7 +30,7 @@ function paverTexture(kind) {
 }
 const PAVE = { brick: { size: 1.2, col: '#a0503e' }, tan: { size: 2.4, col: '#c4a880' }, slab: { size: 2, col: '#b8ac96' }, asphalt: { size: 1, col: '#54565a' } };
 
-export function buildPhotoSpots({ world, height, chunkOf, GB, C, scene, nightLit, textMesh, rect, box, at, add, byId, solids }) {
+export function buildPhotoSpots({ ID, usFlag, world, height, chunkOf, GB, C, scene, nightLit, textMesh, rect, box, at, add, byId, solids }) {
   const buff = C('#b59c7e'), white = C('#e6e4dd'), dark = C('#1b1c1f'), red = C('#a3142c'), navy = C('#1c2440'), conc = C('#d6cab4'),
     silver = C('#a9adb2'), roofC = C('#8f8d88'), shrub = C('#3d5a30'), gold = C('#b9a93a'), steel = C('#8b8f94'), blockW = C('#7a6048'), cap = C('#a39678'), wood = C('#b07a45'), field = C('#989489');
   const glass = new GB(), shop = new GB();   // dark glass, and pale lit glass; both glow at night
@@ -268,6 +268,7 @@ export function buildPhotoSpots({ world, height, chunkOf, GB, C, scene, nightLit
       for (const [u, v] of [[-3, -1.4], [0, -1.4], [3, -1.4], [-3, 1.4], [0, 1.4], [3, 1.4]]) { const [x, z] = L2(u, v); box(g, 0.26, 2.9, 0.26, x, height(x, z), z, ro, tim); }
       for (const v of [-1.4, 1.4]) { const [x, z] = L2(0, v); box(g, 7.2, 0.25, 0.16, x, y + 2.8, z, ro, tim); }
       for (let u = -3.4; u <= 3.4; u += 0.55) { const [x, z] = L2(u, 0); box(g, 0.1, 0.16, 3.8, x, y + 3.05, z, ro, tim); } }
+    for (const u of [-6, -1.5, 3]) tableSet(g, ...court.P(u, 4));   // wooden tables in the courtyard
     // evergreens along the courtyard wall
     const cw = seg([-17.4, -142.3], [4.5, -128.2]); cw.P = ((P) => (u, o) => P(u, -o))(cw.P);
     for (let u = -9; u <= 9; u += 4.5) { const [x, z] = cw.P(u, 1.1); g.add(new THREE.ConeGeometry(0.6, 2.8, 7), at(x, height(x, z) + 1.5, z), shrub); }
@@ -404,6 +405,103 @@ export function buildPhotoSpots({ world, height, chunkOf, GB, C, scene, nightLit
     const A = new THREE.Shape(); A.moveTo(-1.2, 0); A.lineTo(-1.2, 1.9); A.quadraticCurveTo(-1.1, 3.1, 0, 3.7); A.quadraticCurveTo(1.1, 3.1, 1.2, 1.9); A.lineTo(1.2, 0); A.closePath();
     for (let k = 0; k < 6; k++) { const u = (k - 2.5) * 5.6, [x, z] = s.P(u, 0.5); s.g.add(new THREE.ExtrudeGeometry(A, { depth: 0.12, bevelEnabled: false, curveSegments: 5 }).scale(1.16, 1.07, 1), at(x, y + 0.75, z, s.rot), cap); glass.add(new THREE.ExtrudeGeometry(A, { depth: 0.2, bevelEnabled: false, curveSegments: 5 }), at(x, y + 0.9, z, s.rot), white); bx(s, 0.12, 3.4, 0.1, u, 0.74, y + 0.9, cap); }
     for (let k = 0; k <= 6; k++) { const u = (k - 3) * 5.6; prism(s.g, rect(...s.P(u, 0.9), s.rot, 0.8, 0.9), y - 3, y + 4.6, field, 15, cap); bx(s, 0.95, 0.9, 0.5, u, 0.6, y + 4.6, cap); }
+  }
+
+  // ---------- St. Augustine Hall: fieldstone front, limestone portico under the seal, oval patio ----------
+  {
+    const b = byId.get(ID.augustine), g = chunkOf(-25, -28), base = b.lo - 3, stone = C('#bfbbb0'), lime = C('#ddd7ca'), shade = C('#a8a294');
+    g.roofFaces(b.rf.filter((f) => f[2] < 23), base, C('#cdb78f'), 11, roofC, roofC);        // buff brick toward the lane (user's photo)
+    g.roofFaces(b.rf.filter((f) => f[2] >= 23), base, stone, 15, roofC, roofC);               // the tower
+    for (const [A, B] of [[[-70.2, -0.7], [-45, 15.4]], [[-45, 15.4], [-23.5, -17.8]], [[-14.6, -31.3], [7, -64.7]], [[7, -64.7], [-18.2, -81.2]]]) {
+      const s = seg(A, B); prism(g, ringOf(s, -s.L / 2 - 0.35, s.L / 2 + 0.35, 0.35, -0.4), base, 17.2, stone, 13, cap);
+    }
+    const s = seg([-21.5, -16.5], [-12.7, -30.1]), y = s.gy, T = 23.8;
+    bx(s, 10.4, 16.6, 0.3, 0, 0.12, y, lime);
+    for (const u of [-3.1, 0, 3.1]) {
+      bx(s, 2.5, 15.2, 0.1, u, 0.3, y, shade); const [x, z] = s.P(u, 0.3);
+      g.add(new THREE.CylinderGeometry(1.25, 1.25, 0.1, 20).rotateX(Math.PI / 2), at(x, y + 15.2, z, s.rot), shade);
+      for (const wy of [5.5, 9.1, 12.7]) window3(s, u, 1.7, y + wy, 2.1, 0.36, 2);
+      window3(s, u, 2.3, y + 0.1, 3.0, 0.38, 2, dark);
+    }
+    for (const u of [-4.75, -1.55, 1.55, 4.75]) bx(s, 0.62, 16.2, 0.9, u, 0.5, y, lime);
+    bx(s, 10.6, 1.1, 1.0, 0, 0.5, y + 3.5, lime); bx(s, 10.8, 0.5, 1.0, 0, 0.5, y + 16.5, lime);
+    for (const u of [-7.6, 7.6]) bx(s, 1.0, T - y + 0.5, 0.8, u, 0.25, y, stone);
+    for (const [rr, t, c] of [[2.5, 0.3, '#d3ccbe'], [2.05, 0.4, '#8f8a7e'], [1.75, 0.5, '#c5beae'], [0.95, 0.6, '#9a9486']]) { const [x, z] = s.P(0, 0.1); g.add(new THREE.CylinderGeometry(rr, rr, t, 28).rotateX(Math.PI / 2), at(x, y + 20.2, z, s.rot), C(c)); }
+    { const [x, z] = s.P(0, -3); g.add(new THREE.CylinderGeometry(0.7, 1.1, 1.4, 8), at(x, T + 0.7, z), lime); box(g, 0.2, 4.6, 0.2, x, T + 1.2, z, s.rot, steel); box(g, 2.4, 0.2, 0.2, x, T + 4.4, z, s.rot, steel); }
+    for (const u of [-7.4, 7.4]) { const [x, z] = s.P(u, 1.8); g.add(new THREE.ConeGeometry(1.1, 4.4, 8), at(x, height(x, z) + 2.2, z), shrub); }
+    // patio: tan oval inside a grey border, low wall on the lawn side, open where the two walks come in
+    const oval = (a, d, n = 24) => { const o = []; for (let k = 0; k <= n; k++) { const t = k / n * Math.PI; o.push(...s.P(Math.cos(t) * a, 3.6 + Math.sin(t) * d)); } o.push(...s.P(-a, 0.4), ...s.P(a, 0.4)); return o; };
+    pave('slab', oval(19, 12.4), 0.17); pave('tan', oval(16.4, 10), 0.2);
+    for (const [t0, t1] of [[16, 46], [67, 113], [134, 164]]) { const w = []; for (let t = t0; t <= t1 + 0.1; t += (t1 - t0) / 6) { const q = t * Math.PI / 180; w.push(s.P(Math.cos(q) * 18.6, 3.6 + Math.sin(q) * 12)); } lowWall(g, w, 0.65, field, cap, 0.5); }
+    const umbrella = (u, o, red2) => {
+      const [x, z] = s.P(u, o), yy = height(x, z) + 0.2, w2 = C('#9b8467'); tableSet(g, x, z);
+      g.add(new THREE.CylinderGeometry(0.04, 0.04, 2.5, 5), at(x, yy + 1.25, z), white); g.add(new THREE.ConeGeometry(1.6, 0.6, 8), at(x, yy + 2.6, z), red2 ? red : C('#ece6d6')); solid(rect(x, z, 0, 1.4, 1.4), yy, yy + 0.9);
+    };
+    for (const [u, o, k] of [[-11, 5.5, 0], [-7.5, 7.8, 1], [-11, 10, 0], [-6.6, 11.6, 0], [7.5, 7.8, 0], [11, 5.5, 1], [6.6, 11.6, 0], [11, 10, 0]]) umbrella(u, o, k);
+    for (const u of [-17.4, 17.4]) {   // flagpoles: national flag to the left, university red to the right
+      const [x, z] = s.P(u, 3.2), yy = height(x, z); g.add(new THREE.CylinderGeometry(0.07, 0.12, 14, 6), at(x, yy + 7, z), C('#dcdcdc')); solid(rect(x, z, 0, 0.4, 0.4), yy, yy + 14);
+      const fx = x + Math.cos(s.rot) * 1.35, fz = z - Math.sin(s.rot) * 1.35;
+      if (u < 0) usFlag(fx, yy + 12.9, fz, s.rot); else two(g, [x, yy + 13.7, z], [fx + (fx - x), yy + 13.7, fz + (fz - z)], [fx + (fx - x), yy + 12.2, fz + (fz - z)], [x, yy + 12.2, z], red);
+    }
+    for (let u = -24; u >= -44; u -= 1.6) for (const k of [-1, 1]) { const [x, z] = s.P(u * k * 0.98, 1.6); bush(g, x, z, 0.7); }   // clipped hedge along both wings
+    add('augustine', b.p, { r: 20 });
+  }
+
+  // ---------- St. Thomas More Church: white octagon, glazed lantern, low curved entrance ----------
+  {
+    const b = byId.get(ID.church), g = chunkOf(21, 118), y = b.b, wall = C('#e6e3da'), roof = C('#dcddd8'), trim = C('#bdbab0'), green = C('#b4c4ae'), block2 = C('#8c867c');
+    const ox = 17.5, oz = 121, R = 14.6, oct = []; for (let k = 0; k < 8; k++) { const a = (k + 0.5) * Math.PI / 4 - 0.2; oct.push(ox + Math.cos(a) * R, oz + Math.sin(a) * R); }
+    prism(g, b.p, b.lo - 3, y + 5, wall, 0, trim); g.walls(b.p, y + 5, y + 5.7, wall, 0);
+    prism(g, oct, b.lo - 3, y + 10.4, wall, 0, trim);
+    for (let k = 0; k < 16; k += 2) { const j = (k + 2) % 16, e = 1.035, P3 = (i) => [ox + (oct[i] - ox) * e, y + 10.3, oz + (oct[i + 1] - oz) * e]; two(g, P3(k), P3(j), [ox, y + 16, oz], [ox, y + 16, oz], k % 4 ? roof : C('#d2d4cf')); }
+    for (let k = 0; k < 8; k += 2) {   // tall tapering windows
+      const j = (k * 2 + 2) % 16, a = [oct[j], oct[j + 1]], e = [oct[k * 2], oct[k * 2 + 1]], s = seg(a, e); bx(s, 2.2, 8.8, 0.2, 0, 0.1, y + 1, white, glass); for (const u of [-1.15, 1.15]) bx(s, 0.35, 9, 0.3, u, 0.15, y + 1, wall); for (let h = 2; h < 9; h += 1.5) bx(s, 2.1, 0.08, 0.1, 0, 0.22, y + h, dark);
+    }
+    g.add(new THREE.CylinderGeometry(1.6, 1.8, 1, 8), at(ox, y + 15.7, oz), trim); shop.add(new THREE.CylinderGeometry(1.25, 1.25, 3.4, 8), at(ox, y + 17.8, oz), white);
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; box(g, 0.2, 3.4, 0.2, ox + Math.cos(a) * 1.3, y + 16.1, oz + Math.sin(a) * 1.3, -a, C('#9c8a52')); }
+    g.add(new THREE.SphereGeometry(1.5, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), at(ox, y + 19.5, oz), roof); box(g, 0.14, 2.4, 0.14, ox, y + 21, oz, 0.5, C('#9c8a52')); box(g, 1.1, 0.14, 0.14, ox, y + 22.4, oz, 0.5, C('#9c8a52'));
+    g.add(new THREE.CylinderGeometry(5.4, 5.4, 1.5, 24), at(31.5, y + 6.2, 102), wall); g.add(new THREE.CylinderGeometry(1.7, 1.7, 0.7, 16), at(31.5, y + 7.2, 102), trim);   // round hall behind the entrance
+    { const x = 14, z = 108, r2 = 1.9; for (const [ra, h, yy, c] of [[r2, 7, 3.5, wall], [r2 * 1.15, 0.4, 7.2, trim], [r2 * 0.85, 2.8, 8.7, dark], [r2 * 1.15, 0.4, 10.2, trim]]) g.add(new THREE.CylinderGeometry(ra, ra, h, 8), at(x, y + yy, z), c); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; box(g, 0.5, 2.8, 0.5, x + Math.cos(a) * r2 * 0.95, y + 7.3, z + Math.sin(a) * r2 * 0.95, -a, wall); } g.add(new THREE.ConeGeometry(r2 * 1.15, 1.5, 8), at(x, y + 11.1, z), roof); }   // small bell tower
+    // entrance: stone blocks with green panels either side, curved canopy on two round columns
+    const s = seg([43.2, 95.6], [30.2, 88.4]), gy = s.gy;
+    pave('slab', ringOf(s, -11, 11, -1, 9), 0.17);
+    bx(s, 9.5, 4.2, 0.2, 0, 0.35, gy, white, glass); for (let u = -4.5; u <= 4.6; u += 1.5) bx(s, 0.12, 4.2, 0.2, u, 0.5, gy, C('#8d8455')); bx(s, 9.5, 0.14, 0.2, 0, 0.5, gy + 2.7, C('#8d8455'));
+    for (const sd of [-1, 1]) {
+      for (const [u, w] of [[5.6, 1.1], [10.2, 1.1]]) { prism(g, rect(...s.P(sd * u, 1.4), s.rot, w, 1.1), gy - 1, gy + 4.6, block2, 0); solid(rect(...s.P(sd * u, 1.4), s.rot, w, 1.1), gy, gy + 4.6); }
+      bx(s, 5.8, 0.9, 1.1, sd * 7.9, 1.4, gy + 3.9, block2); bx(s, 5.8, 1.9, 4, sd * 7.9, 0, gy + 4.7, green); bx(s, 4, 3.9, 0.3, sd * 7.9, -0.9, gy, C('#b79f82')); bx(s, 1.5, 2.3, 0.12, sd * 7.9, -0.7, gy + 0.7, white, glass);
+      const [x, z] = s.P(sd * 2.4, 1.9); g.add(new THREE.CylinderGeometry(0.42, 0.42, 4.2, 14), at(x, gy + 2.1, z), C('#cfcdc4')); solid(rect(x, z, 0, 0.8, 0.8), gy, gy + 4.2);
+    }
+    for (let k = -5; k <= 5; k++) { const u = k * 0.98, o = 2.6 - k * k * 0.03; bx(s, 1.02, 1.15, o + 1, u, (o - 1) / 2, gy + 4.2, C('#dfe2d6')); }
+    label(s, 'ST. THOMAS MORE CHURCH', 7.4, 0.62, 0, 2.64, gy + 4.78, '#4a4a46', null, '600 100px "Gill Sans", Optima, Arial, sans-serif');
+    add('church', b.p, { r: 22 });
+  }
+
+  // ---------- The Little Theatre: one tall storey of buff brick, white canopy, screen over the doors ----------
+  {
+    const b = byId.get(THEATRE), s = seg([-36.8, -238.6], [-29.3, -241.9]), g = s.g, y = s.gy;
+    prism(g, b.p, b.b - 3, y + 6, buff, 12, roofC); bx(s, s.L, 0.2, 0.3, 0, 0, y + 5.95, white);
+    bx(s, 4.4, 3.1, 0.1, 0, 0.05, y, white, glass); for (let k = 0; k <= 4; k++) bx(s, 0.16, 3.1, 0.2, (k / 4 - 0.5) * 4.3, 0.12, y, C('#d6d2c8')); for (const h of [0.02, 2.2, 3.0]) bx(s, 4.4, 0.16, 0.2, 0, 0.12, y + h, C('#d6d2c8'));
+    bx(s, 8.0, 0.4, 2.2, 0, 1.1, y + 3.25, white); label(s, 'The Little Theatre', 3.6, 0.36, -0.6, 2.23, y + 3.45, '#26282b', null, '600 110px "Trebuchet MS", Arial, sans-serif');
+    bx(s, 3.7, 1.95, 0.35, -0.3, 1.3, y + 3.85, dark);
+    for (const u of [-3.2, 3.2]) { bx(s, 1.35, 1.5, 0.14, u, 0.08, y + 0.9, C('#2c56a8')); bx(s, 1.1, 1.25, 0.16, u, 0.09, y + 1.02, C('#e4e6e6')); }
+    for (const u of [-5.5, -6.8, 5.4, 6.6, -4.6]) { const [x, z] = s.P(u, 2 + Math.abs(u) % 1.7); bush(g, x, z, 0.75, Math.round(u) % 2 ? shrub : C('#8a5a3a')); }
+    pave('slab', ringOf(s, -3.6, 3.6, 0.2, 5), 0.19);
+  }
+
+  // ---------- Montgoris Dining Hall: glass end wall under a curved metal roof, glazed entrance ----------
+  {
+    const b = byId.get(DINING), g = chunkOf(-160, 137), brickO = C('#bf976c'), metal = C('#b4bcc2'), teal = C('#5f7f7d');
+    const e = seg([-145.5, 173.9], [-135.1, 158]), y = e.gy, top = 1.2;
+    bx(e, e.L, top - y - 0.8, 0.4, 0, 0.25, y + 0.5, white, glass); bx(e, e.L, 0.9, 0.5, 0, 0.25, y - 0.4, brickO);
+    for (let k = 0; k <= 12; k++) bx(e, 0.12, top - y - 0.8, 0.16, (k / 12 - 0.5) * e.L, 0.5, y + 0.5, teal); for (let h = 1.8; h < top - y; h += 1.35) bx(e, e.L, 0.1, 0.16, 0, 0.5, y + h, teal);
+    for (let k = 0; k < 6; k++) { const o = 2.2 - k * 2.1, yy = top - 0.35 + Math.sin((k + 0.4) / 6 * Math.PI * 0.55) * 1.5; bx(e, e.L + 1.6, 0.25, 2.2, 0, o - 1, yy, metal); if (k) bx(e, e.L, 0.5, 2.1, 0, o - 1, yy - 0.5, brickO); }   // curved roof in strips
+    const d = seg([-138.8, 151.1], [-134, 146.1]), dy = d.gy;
+    bx(d, 5.4, 3.0, 0.14, 0, 0.06, dy, white, glass); for (let k = 0; k <= 4; k++) bx(d, 0.12, 3.0, 0.2, (k / 4 - 0.5) * 5.3, 0.14, dy, C('#cfd2cf'));
+    bx(d, 6.2, 0.65, 0.5, 0, 0.2, dy + 3.1, conc); label(d, 'MONTGORIS DINING HALL', 5.6, 0.42, 0, 0.47, dy + 3.42, '#3a3a3c', null, 'bold 90px Georgia, serif');
+    window3(d, 0, 5.4, dy + 4.0, 4.2, 0.08, 4, teal); bx(d, 6.2, 2.6, 0.2, 0, 0.05, dy + 8.4, white);
+    const ne = seg([-134, 146.1], [-162.1, 118.9]); for (let u = -15; u <= 15; u += 6) window3(ne, u, 4.2, ne.gy + 1, 5.2, 0.08, 4, teal);
+    bench(...d.P(5.6, 2.4), d.rot); bench(...d.P(5.6, 4.6), d.rot);
+    pave('slab', ringOf(d, -5.4, 5.4, 0.1, 8), 0.17);
   }
 
   // ---------- the quad between Newman and St. John Hall: stone wall, pergola, patio, lawn chairs ----------

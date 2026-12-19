@@ -7,6 +7,8 @@ import { addPhotos } from './photos.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SIGHTS, INFO } from './landmarks.js';
+// Vercel Web Analytics (visitor counts, no cookies). Loaded on its own so a content blocker cannot stop the game.
+import('@vercel/analytics').then((m) => m.inject()).catch(() => {});
 
 const $ = (id) => document.getElementById(id);
 const err = (t) => { const s = document.createElement('span'); s.id = 'err'; s.textContent = t; $('loadmsg').replaceChildren(s); };
